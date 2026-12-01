@@ -1,107 +1,46 @@
 # FOCUS
 
-**Close the Execution Gap. Stop planning. Start doing.**
+A Windows desktop app that turns a goal into a short plan and nudges you when you drift to an app that has nothing to do with the step you are on. The plan comes from a local LLM, so nothing leaves your machine.
 
-FOCUS is a Windows desktop application designed to act as your automated Navigator. By combining a local Large Language Model (LLM) with active window monitoring, FOCUS breaks down your high-level goals into actionable steps and gently nudges you back on task if you start to drift.
+![FOCUS: the setup screen, the step overlay and a drift nudge](docs/screens.png)
 
-## 💡 Core Insight: The Navigator vs. The Driver
+*The three windows, rendered from the app's own code with a hand-written example plan (see `docs/render_screens.py`).*
 
-Getting things done requires two brain modes — but context-switching between them is a massive flow blocker. FOCUS acts as your automated Navigator, so you can just be the Driver.
+## The problem
 
-*   **The Navigator**: Planning, prioritizing, monitoring your progress.
-*   **The Driver**: Head down, hands on the wheel, executing.
+Planning and doing pull in different directions. You decide what to do, start, and ten minutes later you are in a browser tab that feels like work but is not the work. Most focus tools either block sites by fixed rules or report afterwards how the time was spent. Neither knows what you are trying to do right now.
 
-## 🦹 The Real Villain: The Fake Work Epidemic
+## How it works
 
-The most dangerous distraction isn't social media — it's the work that feels productive but isn't.
-*   **It feels like work**: Watching a 45-minute tutorial instead of writing a simple script.
-*   **It looks like work**: Productive procrastination gives the dopamine hit of output — with none of the actual results.
+1. **Plan.** You type a goal, for example "Write the first draft of my project report". `planner.py` sends it to a local model (`llama3.2` through Ollama) and asks for 4 to 6 steps. For each step the model also lists the apps you would plausibly use, as keywords such as `winword`, `docs.google` or `vscode`.
+2. **Show.** A small always-on-top overlay (`overlay.py`) shows the goal, the steps and the current one. You click "Mark Step Done" to move on.
+3. **Watch.** A background thread (`monitor.py`) reads the title and process name of the foreground window every 3 seconds, using `win32gui` and `psutil`. It reads window titles only, not screen content.
+4. **Nudge.** If two checks in a row (about 6 seconds) find an app that matches none of the current step's keywords, a nudge (`nudge.py`) shows what you should be doing and where you are. It shows at most one nudge every 30 seconds. You can snooze it for 5 minutes, and it closes by itself when you switch back to a matching app.
 
-## ⚠️ The Problem: The $100 Billion Execution Crisis
+The parts talk through Qt signals; `main.py` creates them and wires them together.
 
-*   **Annual Cost**: Lost to distraction and low productivity in the US.
-*   **"Fake Work"**: A massive portion of the workday is lost to "work about work" and app-switching.
-*   **Flow Recovery**: There is a severe penalty to regain focus after a single distraction.
-*   **Market Opportunity**: Projected size of the productivity software market by 2032 is driven by the need for execution automation.
+## Result
 
-## ⚔️ Competitive Landscape: Where FOCUS Lives
+FOCUS works end to end on Windows: goal in, plan out, overlay on screen, nudges on drift. It has not been measured with users, so there are no numbers on time saved.
 
-Most tools rely on **Passive Tracking (Autopsy)** and **Rigid Rules (Binary blocking)**. They give you an autopsy on Friday of the time you wasted on Tuesday, using dumb website blockers.
+Known limits:
 
-**★ FOCUS** lives in the realm of **Active Coaching (Real-time)** and is **Context-Aware (Intent-based)**. It understands the context of why you have an app open and provides real-time coaching.
+- Matching is by keyword, so a browser tab counts as on task if its title contains an allowed keyword, whatever the page is.
+- The plan's app list is only as good as the model's guess. A wrong guess means false nudges for that step.
+- Windows only, because of `pywin32`.
 
-## 🌊 The Flow Engine: How FOCUS Triggers Flow
+## Run it
 
-*   **Context Switching**: Saves the 23-minute recovery penalty by intervening the exact second you stray.
-*   **Ambiguity Paralysis**: Forces focus on just one thing, killing decision fatigue.
-*   **Immediate Feedback**: Real-time course correction creates the feedback loop required for flow state.
-*   **Cognitive Offloading**: We monitor, you execute. Self-discipline is automated.
+1. Install [Ollama](https://ollama.com/) and pull the model: `ollama pull llama3.2`
+2. `pip install -r requirements.txt` (Python 3.9 or later)
+3. With Ollama running: `python main.py`
 
----
+To change the model, edit `MODEL` in `planner.py`. The polling interval is set in `main.py` (`WindowMonitor(interval=3)`).
 
-## 🚀 Features
+## Stack
 
-*   **AI-Powered Task Planning**: Tell FOCUS what you want to accomplish, and it breaks it down into 4-6 concrete, actionable steps.
-*   **Active Context Monitoring**: FOCUS compares what you are currently doing with what applications are expected for your current step.
-*   **Smart Nudges**: If you get distracted, FOCUS displays a non-intrusive nudge dialog reminding you of your current step. 
-*   **Floating Progress Overlay**: A sleek, minimal, always-on-top overlay keeps your current step visible at all times.
+Python, PyQt5, pywin32, psutil, Ollama (`llama3.2`).
 
-## ⚙️ Under the Hood: Technical Execution
+## License
 
-A lightweight, invisible agent. The Python backend polls Windows APIs every 3 seconds, feeds context to a local LLM to evaluate intent, and fires a nudge overlay if you stray. The second you switch back — zero clicks required — the nudge auto-dismisses.
-
-The application is built using Python and PyQt5, split across modular components:
-*   **`main.py`**: The entry point. Handles setup and orchestrates communication between monitor, planner, and UI.
-*   **`planner.py`**: Communicates with the local Ollama instance to generate the plan and predict allowed apps for each step.
-*   **`monitor.py`**: Background thread that checks the active foreground window using `win32gui` and `psutil`.
-*   **`overlay.py`**: The floating, frameless progress tracker UI.
-*   **`nudge.py`**: The dialog UI for distraction warnings.
-
-## 🛡️ Ethical Alignment: The Zero-Byte Guarantee
-
-**100% Local. 100% Private.**
-*   **Zero data leaves your machine**: The LLM runs locally via Ollama — no cloud, ever.
-*   **Reads window titles, NOT screen content**: Just the app name — total transparency.
-*   **Nudges, not locks**: Serves the user's intent, not an algorithm.
-
-## 🌍 The Impact: Reclaiming Human Potential
-
-*   **The Micro (For the Individual)**: Reclaims 2+ hours of trapped productivity a day, curing the "I was busy all day but got nothing done" burnout.
-*   **The Macro (For the Enterprise)**: Transforms teams from endless "planning and researching" to actively shipping and delivering results.
-*   **The Moat**: While AI makes idea generation cheaper, focused human execution remains the ultimate bottleneck and competitive advantage.
-
-## 🔮 The Future: From Coach to Master Planner
-
-*   **Calendar & Notes Integration**: Know what's urgent and actively push toward high-leverage tasks.
-*   **Urgency & Importance Nudging**: Context-aware prioritization in real time.
-*   **Adaptive Task Estimation**: Learns your execution speed over time to help you accurately estimate and conquer your workload.
-
----
-
-## 📋 Prerequisites & Installation
-
-1.  **Windows OS**: Relies on Windows-specific APIs (`pywin32`).
-2.  **Python 3.8+**
-3.  **Ollama**: Install and run [Ollama](https://ollama.com/) locally. Pull the model:
-    ```bash
-    ollama run llama3.2
-    ```
-4.  **Dependencies**:
-    ```bash
-    pip install PyQt5 pywin32 psutil
-    ```
-
-## 🚀 Usage
-
-1.  Ensure your local Ollama server is running.
-2.  Run the application: `python main.py`
-3.  **Start a Session**: Type your high-level goal and click "Start Focus Session".
-4.  **Work**: The application generates a plan and shows the overlay. If you open an irrelevant app, FOCUS will gently remind you to get back to work. Click "Mark Step Done" as you progress.
-
-## 🎨 Customization
-*   **LLM Model**: Change the `MODEL` variable in `planner.py`.
-*   **Monitoring Interval**: Change the `interval` parameter in `main.py` (default: 3 seconds).
-*   **Snooze Duration**: Change in `nudge.py` (default: 5 minutes).
-
-## 📄 License
-This project is open-source and available for personal use and modification.
+MIT, see [LICENSE](LICENSE).
